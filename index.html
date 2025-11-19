@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<title>Geometry Calculator</title>
+<style>
+    body { margin:0; padding:0; background:#0d0d0d; color:#fff; font-family:Poppins,sans-serif; display:flex; justify-content:center; align-items:center; min-height:100vh; padding-bottom:50px; }
+    .container { width:92%; max-width:450px; background:#161616; border-radius:20px; padding:25px; text-align:center; box-shadow:0 0 20px rgba(255,255,255,0.08); }
+    select, input { width:95%; padding:12px; margin:10px 0; border:none; border-radius:10px; font-size:15px; }
+    .tabs { display:flex; margin-bottom:15px; gap:8px; }
+    .tab { flex:1; background:#222; padding:10px; font-size:13px; border-radius:10px; cursor:pointer; }
+    .tab.active { background:#007bff; }
+    .btn { width:100%; padding:12px; border:none; border-radius:12px; font-size:16px; cursor:pointer; margin-top:10px; display:flex; align-items:center; justify-content:center; gap:8px; font-weight:600; background:linear-gradient(45deg,#00c6ff,#0072ff); color:#fff; }
+    #copyBtn { display:none; background:linear-gradient(45deg,#ff8a00,#e52e71); }
+    #resultBox { display:none; background:#111; padding:15px; border-radius:12px; margin-top:15px; font-size:17px; }
+    #formulaBox { display:none; background:#181818; padding:15px; border-radius:12px; margin-top:15px; font-size:15px; color:#c4f5ff; border:1px solid #0072ff; }
+    .footer { position:fixed; bottom:0; width:100%; text-align:center; background:transparent; padding:10px; overflow:hidden; white-space:nowrap; }
+    .footer span { display:inline-block; padding-left:100%; animation:slide 8s linear infinite; font-size:15px; font-weight:600; background:linear-gradient(45deg,#ff0040,#ff8c00,#ffe600,#00ff95,#0099ff,#b700ff); -webkit-background-clip:text; color:transparent; }
+    @keyframes slide { 0%{transform:translateX(0%);} 100%{transform:translateX(-100%);} }
+</style>
+</head>
+<body>
+<div class="container">
+
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('area')">Area</div>
+        <div class="tab" onclick="switchTab('perimeter')">Perimeter</div>
+        <div class="tab" onclick="switchTab('volume')">Volume</div>
+        <div class="tab" onclick="switchTab('sa')">Surface Area</div>
+    </div>
+
+    <select id="shape" onchange="renderInputs()">
+        <option disabled selected>Select Shape</option>
+        <option value="circle">Circle</option>
+        <option value="square">Square</option>
+        <option value="rectangle">Rectangle</option>
+        <option value="triangle">Triangle</option>
+        <option value="parallelogram">Parallelogram</option>
+        <option value="trapezoid">Trapezoid</option>
+        <option value="rhombus">Rhombus</option>
+        <option value="ellipse">Ellipse</option>
+        <option value="cube">Cube</option>
+        <option value="cuboid">Cuboid</option>
+        <option value="sphere">Sphere</option>
+        <option value="cylinder">Cylinder</option>
+        <option value="cone">Cone</option>
+        <option value="pyramid">Pyramid</option>
+        <option value="hemisphere">Hemisphere</option>
+    </select>
+
+    <div id="inputs"></div>
+
+    <button class="btn" onclick="calculate()"><i class="fa-solid fa-calculator"></i> Calculate</button>
+    <button class="btn" onclick="sample()"><i class="fa-solid fa-flask"></i> Sample</button>
+
+    <div id="formulaBox"></div>
+    <div id="resultBox"></div>
+
+    <button class="btn" id="copyBtn" onclick="copyResult()"><i class="fa-solid fa-copy"></i> Copy Result</button>
+</div>
+
+<div class="footer"><span>If there is any fault in any tool please let us know</span></div>
+
+<script>
+let currentTab = "area";
+
+const formulas = {
+    area: {
+        circle: "A = πr²",
+        square: "A = a²",
+        rectangle: "A = l × w",
+        triangle: "A = 1/2 × b × h",
+        parallelogram: "A = b × h",
+        trapezoid: "A = 1/2 × (a + b) × h",
+        rhombus: "A = 1/2 × d₁ × d₂",
+        ellipse: "A = πab",
+        cube: "Face Area = a²",
+        cuboid: "Face Area = l × w",
+        sphere: "A = 4πr²",
+        cylinder: "A = 2πr(r + h)",
+        cone: "A = πr(r + l)",
+        pyramid: "A = Base Area",
+        hemisphere: "A = 2πr²"
+    },
+    perimeter: {
+        circle: "P = 2πr",
+        square: "P = 4a",
+        rectangle: "P = 2(l + w)",
+        triangle: "P = 3a",
+        parallelogram: "P = 2(a + b)",
+        trapezoid: "P = a + b + 2c",
+        rhombus: "P = 4a",
+        ellipse: "P ≈ 2π√((a² + b²)/2)"
+    },
+    volume: {
+        cube: "V = a³",
+        cuboid: "V = lwh",
+        sphere: "V = 4/3πr³",
+        cylinder: "V = πr²h",
+        cone: "V = 1/3πr²h",
+        pyramid: "V = 1/3 × Base Area × h",
+        hemisphere: "V = 2/3πr³"
+    },
+    sa: {
+        cube: "SA = 6a²",
+        cuboid: "SA = 2(lw + wh + hl)",
+        sphere: "SA = 4πr²",
+        cylinder: "SA = 2πr(r + h)",
+        cone: "SA = πr(r + l)",
+        hemisphere: "SA = 3πr²"
+    }
+};
+
+function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    const index = {area:1, perimeter:2, volume:3, sa:4}[tab];
+    document.querySelector(`.tab:nth-child(${index})`).classList.add("active");
+    renderInputs();
+}
+
+function renderInputs() {
+    let s = document.getElementById("shape").value;
+    let box = document.getElementById("inputs");
+    document.getElementById("formulaBox").style.display = "none";
+
+    if (!s) return box.innerHTML = "";
+
+    const shapeInputs = {
+        circle:["Radius"], square:["Side"], rectangle:["Length","Width"], triangle:["Base","Height"],
+        parallelogram:["Base","Height"], trapezoid:["Side A","Side B","Height"], rhombus:["Diagonal 1","Diagonal 2"],
+        ellipse:["Radius X","Radius Y"], cube:["Side"], cuboid:["Length","Width","Height"], sphere:["Radius"],
+        cylinder:["Radius","Height"], cone:["Radius","Height"], pyramid:["Base Area","Height"], hemisphere:["Radius"]
+    };
+    let inputs = "";
+    shapeInputs[s].forEach((p,i)=> inputs += `<input type='number' id='v${i}' placeholder='${p}'>`);
+    box.innerHTML = inputs;
+
+    showFormula();
+}
+
+function showFormula() {
+    let s = document.getElementById("shape").value;
+    if (!s) return;
+    let formula = formulas[currentTab][s];
+    if (!formula) return;
+
+    let fbox = document.getElementById("formulaBox");
+    fbox.style.display = "block";
+    fbox.innerHTML = `<b>Formula:</b><br>${formula}`;
+}
+
+function calculate() {
+    let s = document.getElementById("shape").value;
+    let v = [...document.querySelectorAll("#inputs input")].map(x => Number(x.value));
+    if (v.some(x=>!x)) return alert("Please fill all fields!");
+
+    let ans = 0;
+
+    if (currentTab === "area") {
+        ans = {
+            circle: Math.PI*v[0]**2, square: v[0]**2, rectangle: v[0]*v[1], triangle: 0.5*v[0]*v[1],
+            parallelogram: v[0]*v[1], trapezoid: 0.5*(v[0]+v[1])*v[2], rhombus: 0.5*v[0]*v[1],
+            ellipse: Math.PI*v[0]*v[1], cube: v[0]**2, cuboid: v[0]*v[1], sphere: 4*Math.PI*v[0]**2,
+            cylinder: 2*Math.PI*v[0]*(v[0]+v[1]), cone: Math.PI*v[0]*(v[0]+Math.sqrt(v[1]**2+v[0]**2)),
+            pyramid: v[0], hemisphere: 2*Math.PI*v[0]**2
+        }[s];
+    }
+
+    if (currentTab === "perimeter") {
+        ans = {
+            circle: 2*Math.PI*v[0], square: 4*v[0], rectangle: 2*(v[0]+v[1]), triangle: v[0]*3,
+            parallelogram: 2*(v[0]+v[1]), trapezoid: v[0]+v[1]+2*v[2], rhombus: 4*v[0],
+            ellipse: 2*Math.PI*Math.sqrt((v[0]**2+v[1]**2)/2)
+        }[s] || 0;
+    }
+
+    if (currentTab === "volume") {
+        ans = {
+            cube: v[0]**3, cuboid: v[0]*v[1]*v[2], sphere:(4/3)*Math.PI*v[0]**3,
+            cylinder: Math.PI*v[0]**2*v[1], cone:(1/3)*Math.PI*v[0]**2*v[1],
+            pyramid:(1/3)*v[0]*v[1], hemisphere:(2/3)*Math.PI*v[0]**3
+        }[s] || 0;
+    }
+
+    if (currentTab === "sa") {
+        ans = {
+            cube:6*v[0]**2, cuboid:2*(v[0]*v[1]+v[1]*v[2]+v[2]*v[0]), sphere:4*Math.PI*v[0]**2,
+            cylinder:2*Math.PI*v[0]*(v[0]+v[1]), cone:Math.PI*v[0]*(v[0]+Math.sqrt(v[1]**2+v[0]**2)),
+            hemisphere:3*Math.PI*v[0]**2
+        }[s] || 0;
+    }
+
+    let result = document.getElementById("resultBox");
+    result.style.display = "block";
+    result.innerText = "Result = " + ans.toFixed(4);
+    document.getElementById("copyBtn").style.display = "block";
+}
+
+function sample(){ document.querySelectorAll("#inputs input").forEach((x,i)=> x.value=(i+1)*5 ); }
+function copyResult(){ navigator.clipboard.writeText(document.getElementById("resultBox").innerText); }
+</script>
+</body>
+</html>
